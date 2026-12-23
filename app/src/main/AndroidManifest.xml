@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -13,7 +14,9 @@
             android:name="com.chess.clock.activities.ClockTimersActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/TimersTheme">
+            android:showWhenLocked="true"
+            android:theme="@style/TimersTheme"
+            tools:targetApi="o_mr1">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
