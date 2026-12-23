@@ -93,4 +93,9 @@
     <string name="action_ok">Ok</string>
     <string name="attention">Attention</string>
     <string name="delete_all_time_controls_info">The clock requires at least one active time control. Please edit the existing time control or create a new one.</string>
+    <string name="do_not_disturb">Do Not Disturb</string>
+    <string name="dnd_permission_dialog_message">Hide notifications and silence alerts while the clock is running. Allow Do Not Disturb access for Chess Clock in Settings.</string>
+    <string name="open_settings">Open Settings</string>
+    <string name="dnd_rule_name">Chess Clock</string>
+    <string name="dnd_rule_trigger_description">While the clock is running</string>
 </resources>

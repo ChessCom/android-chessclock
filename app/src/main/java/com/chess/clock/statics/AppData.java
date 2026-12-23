@@ -29,6 +29,18 @@ public class AppData {
         return preferences.getBoolean(AppConstants.PREF_CLOCK_SOUNDS_ON, true);
     }
 
+    public boolean isDndWhileRunningEnabled() {
+        return preferences.getBoolean(AppConstants.PREF_DND_WHILE_RUNNING, false);
+    }
+
+    public String getDndRuleId() {
+        return preferences.getString(AppConstants.PREF_DND_RULE_ID, null);
+    }
+
+    public void setDndRuleId(String ruleId) {
+        preferences.edit().putString(AppConstants.PREF_DND_RULE_ID, ruleId).apply();
+    }
+
     public void setSoundsEnabled(Boolean enabled) {
         preferences.edit().putBoolean(AppConstants.PREF_CLOCK_SOUNDS_ON, enabled).apply();
     }
@@ -38,11 +50,12 @@ public class AppData {
         return AppTheme.fromInt(themeOrdinal);
     }
 
-    public void saveAppSetup(AppTheme theme, boolean fullScreen, boolean soundsEnabled) {
+    public void saveAppSetup(AppTheme theme, boolean fullScreen, boolean soundsEnabled, boolean dndWhileRunning) {
         preferences.edit()
                 .putInt(PREF_THEME, theme.ordinal())
                 .putBoolean(AppConstants.PREF_CLOCK_SOUNDS_ON, soundsEnabled)
                 .putBoolean(AppConstants.PREF_CLOCK_FULL_SCREEN, fullScreen)
+                .putBoolean(AppConstants.PREF_DND_WHILE_RUNNING, dndWhileRunning)
                 .apply();
     }
 }

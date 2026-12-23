@@ -35,6 +35,11 @@ public interface ChessClockManager {
     boolean isClockStarted();
 
     /**
+     * @return true if either countdown timer is actively counting down
+     */
+    boolean isClockRunning();
+
+    /**
      * Registers a callbacks to be invoked on players statuses updates.
      */
     void setListeners(CountDownTimer.Callback playerOneCallback, CountDownTimer.Callback playerTwoCallback);
