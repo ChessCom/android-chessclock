@@ -22,6 +22,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.DialogFragment;
 
+import com.chess.clock.ClockApplication;
 import com.chess.clock.R;
 import com.chess.clock.dialog.AdjustTimeDialogFragment;
 import com.chess.clock.engine.ClockPlayer;
@@ -29,6 +30,7 @@ import com.chess.clock.engine.CountDownTimer;
 import com.chess.clock.engine.Stage;
 import com.chess.clock.engine.TimeControlParser;
 import com.chess.clock.engine.TimeControlWrapper;
+import com.chess.clock.util.ClockDndController;
 import com.chess.clock.views.ClockButton;
 import com.chess.clock.views.ClockMenu;
 import com.chess.clock.views.ViewUtils;
@@ -49,6 +51,8 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
 
     private AudioManager audioManager;
     private ClockSoundManager soundManager;
+    private ClockDndController dndController;
+    private boolean isActivityResumed;
 
     /**
      * UI
@@ -149,6 +153,7 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
 
         soundManager = new ClockSoundManagerImpl();
         soundManager.init(getApplicationContext());
+        dndController = ClockApplication.getDndController(this);
 
         // Keep screen ON
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -248,6 +253,7 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
     @Override
     protected void onResume() {
         super.onResume();
+        isActivityResumed = true;
         soundManager.setSoundsEnabled(appData.areSoundsEnabled());
         updateUIState();
     }
@@ -259,8 +265,20 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        isActivityResumed = false;
+        if (!isChangingConfigurations()) {
+            dndController.deactivate();
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (!isChangingConfigurations()) {
+            dndController.deactivate();
+        }
         soundManager.releaseSounds();
     }
 
@@ -425,6 +443,11 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
         if (clocksDivider != null) {
             ViewUtils.showView(clocksDivider, timerState == TimersState.PAUSED);
         }
+        updateDndState();
+    }
+
+    private void updateDndState() {
+        dndController.update(appData.isDndWhileRunningEnabled(), getClockManager().isClockRunning(), isActivityResumed);
     }
 
     private void onPlayerClockClicked(boolean firstPlayer) {

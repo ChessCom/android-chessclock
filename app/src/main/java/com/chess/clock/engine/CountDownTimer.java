@@ -506,6 +506,10 @@ public class CountDownTimer implements TimeControl.TimeControlListener {
         return mTimerState == TimerState.RUNNING || mTimerState == TimerState.PAUSED;
     }
 
+    public boolean isRunning() {
+        return mTimerState == TimerState.RUNNING;
+    }
+
     /**
      * The state mechanism is used to avoid adding time increment if forceStop button is
      * pressed while already stopped or finished.

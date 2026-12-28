@@ -162,6 +162,11 @@ public class ChessClockManagerImpl implements ChessClockManager {
     }
 
     @Override
+    public boolean isClockRunning() {
+        return mPlayerOneTimer.isRunning() || mPlayerTwoTimer.isRunning();
+    }
+
+    @Override
     public void setListeners(CountDownTimer.Callback playerOneCallback, CountDownTimer.Callback playerTwoCallback) {
         if (playerOneCallback != null) {
             log("(1)registered listener: #" + playerOneCallback.hashCode());

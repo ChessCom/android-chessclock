@@ -140,6 +140,47 @@
                 android:layout_gravity="center_vertical" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/dndLay"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/button_height"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/margin_standard"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/fullScreenLay"
+            app:layout_constraintWidth_max="@dimen/max_content_width">
+
+            <ImageView
+                android:id="@+id/dndImg"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_do_not_disturb_off" />
+
+            <TextView
+                android:id="@+id/dndLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_marginHorizontal="@dimen/margin_standard"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:labelFor="@id/dndSwitch"
+                android:paddingHorizontal="@dimen/margin_standard"
+                android:singleLine="true"
+                android:text="@string/do_not_disturb"
+                android:textColor="@color/white"
+                android:textSize="@dimen/text_size_large" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/dndSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical" />
+        </LinearLayout>
+
         <androidx.cardview.widget.CardView
             android:id="@+id/restoreBtn"
             android:layout_width="0dp"
@@ -150,7 +191,7 @@
             app:cardCornerRadius="25dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/fullScreenLay"
+            app:layout_constraintTop_toBottomOf="@id/dndLay"
             app:layout_constraintWidth_max="@dimen/max_content_width">
 
             <TextView
