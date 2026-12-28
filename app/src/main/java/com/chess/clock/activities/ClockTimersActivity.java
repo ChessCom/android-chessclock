@@ -2,10 +2,12 @@ package com.chess.clock.activities;
 
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.media.AudioManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Display;
@@ -46,6 +48,7 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
      */
     private static final String STATE_TIMERS_KEY = "STATE_TIMERS_KEY";
     private static final String STATE_TIMERS_PREVIOUS_PAUSE_KEY = "STATE_TIMERS_PREVIOUS_PAUSE_KEY";
+    private static final String STATE_PENDING_OPEN_SETTINGS_KEY = "STATE_PENDING_OPEN_SETTINGS_KEY";
 
     private AudioManager audioManager;
     private ClockSoundManager soundManager;
@@ -63,6 +66,7 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
      */
     private TimersState timerState;
     private TimersState timersStatePreviousToPause;
+    private boolean pendingOpenTimerSettings;
     private final CountDownTimer.Callback playerOneCallback = new CountDownTimer.Callback() {
         @Override
         public void onClockTimeUpdate(long millisUntilFinished) {
@@ -150,8 +154,7 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
         soundManager = new ClockSoundManagerImpl();
         soundManager.init(getApplicationContext());
 
-        // Keep screen ON
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        enableShowWhenLocked();
 
         // Save reference of UI widgets.
         initWidgetReferences();
@@ -187,10 +190,77 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
         return true;
     }
 
+    @SuppressWarnings("deprecation")
+    private void enableShowWhenLocked() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+        }
+    }
+
+    private boolean isDeviceLocked() {
+        KeyguardManager keyguardManager = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        return keyguardManager != null && keyguardManager.isKeyguardLocked();
+    }
+
+    private void updateKeepScreenOn() {
+        boolean isRunning = timerState == TimersState.PLAYER_ONE_RUNNING
+                || timerState == TimersState.PLAYER_TWO_RUNNING;
+        if (isRunning || !isDeviceLocked()) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+    }
+
+    private void openTimerSettingsAfterUnlock() {
+        pauseClock();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            KeyguardManager keyguardManager = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+            if (keyguardManager != null && keyguardManager.isKeyguardLocked()) {
+                pendingOpenTimerSettings = true;
+                keyguardManager.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+                    @Override
+                    public void onDismissSucceeded() {
+                        if (pendingOpenTimerSettings) {
+                            pendingOpenTimerSettings = false;
+                            if (!isFinishing() && !isDestroyed()) {
+                                openTimerSettings();
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onDismissCancelled() {
+                        pendingOpenTimerSettings = false;
+                    }
+
+                    @Override
+                    public void onDismissError() {
+                        pendingOpenTimerSettings = false;
+                    }
+                });
+                return;
+            }
+        }
+        openTimerSettings();
+    }
+
+    private void openTimerSettings() {
+        Intent settingsIntent = new Intent(this, TimerSettingsActivity.class);
+        settingsResultLauncher.launch(settingsIntent);
+        overridePendingTransition(R.anim.right_to_left_full, R.anim.right_to_left_out);
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
+            updateKeepScreenOn();
+            if (pendingOpenTimerSettings && !isDeviceLocked()) {
+                pendingOpenTimerSettings = false;
+                openTimerSettings();
+                return;
+            }
             WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(
                     getWindow(), getWindow().getDecorView());
             if (appData.getClockFullScreen()) {
@@ -238,6 +308,7 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
             int state = savedInstanceState.getInt(STATE_TIMERS_PREVIOUS_PAUSE_KEY);
             timersStatePreviousToPause = TimersState.fromInteger(state);
         }
+        pendingOpenTimerSettings = savedInstanceState.getBoolean(STATE_PENDING_OPEN_SETTINGS_KEY, false);
 
         // Set play/pause toggle btn
         if (timerState != TimersState.PAUSED) {
@@ -256,6 +327,20 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
     protected void onPause() {
         super.onPause();
         appData.setSoundsEnabled(soundManager.areSoundsEnabled());
+    }
+
+    @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        pendingOpenTimerSettings = false;
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!isChangingConfigurations()) {
+            pendingOpenTimerSettings = false;
+        }
     }
 
     @Override
@@ -310,6 +395,7 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
         Log.v(TAG, "Saving UI State on instance Bundle ");
         saveInstanceState.putInt(STATE_TIMERS_KEY, timerState.getValue());
         saveInstanceState.putInt(STATE_TIMERS_PREVIOUS_PAUSE_KEY, timersStatePreviousToPause.getValue());
+        saveInstanceState.putBoolean(STATE_PENDING_OPEN_SETTINGS_KEY, pendingOpenTimerSettings);
         super.onSaveInstanceState(saveInstanceState);
     }
 
@@ -351,12 +437,7 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
         clockMenu.setListener(new ClockMenu.MenuClickListener() {
             @Override
             public void timeSettingsClicked() {
-                // Pause clock before going to settings menu
-                pauseClock();
-
-                Intent settingsIntent = new Intent(ClockTimersActivity.this, TimerSettingsActivity.class);
-                settingsResultLauncher.launch(settingsIntent);
-                overridePendingTransition(R.anim.right_to_left_full, R.anim.right_to_left_out);
+                openTimerSettingsAfterUnlock();
             }
 
             @Override
@@ -425,6 +506,7 @@ public class ClockTimersActivity extends BaseActivity implements AdjustTimeDialo
         if (clocksDivider != null) {
             ViewUtils.showView(clocksDivider, timerState == TimersState.PAUSED);
         }
+        updateKeepScreenOn();
     }
 
     private void onPlayerClockClicked(boolean firstPlayer) {
